@@ -18,7 +18,8 @@ export class AdminController {
   ) {}
 
   /**
-   * Admin confirms the challenge: the card and the gift drawn with it now count.
+   * Admin marks the challenge as done. Bookkeeping only: the card and the
+   * gift already count from the moment they were drawn.
    */
   @Post("mark-task-completed")
   @UseGuards(JwtAuthGuard, AdminGuard)

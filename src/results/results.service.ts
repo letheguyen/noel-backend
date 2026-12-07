@@ -39,7 +39,7 @@ export class ResultsService {
   /**
    * Give the member a random gift. Every check runs inside the lock so a double
    * click cannot hand out two gifts.
-   *  - chosenTaskType 1 (challenge): card challenge confirmed by admin (Status DONE).
+   *  - chosenTaskType 1 (random card): member has drawn a card via /game/select.
    *  - chosenTaskType 2 (claim now): member took a "Nhận quà ngay" slot via /game/select.
    */
   async randomResultWithLock(
@@ -57,8 +57,7 @@ export class ResultsService {
       }
 
       if (chosenTaskType === ChosenTaskType.TAKE_CHALLENGE) {
-        // The gift is drawn as soon as the card is drawn (shown on the
-        // challenge screen); it only counts once the admin confirms.
+        // The gift is drawn together with the card.
         if (
           member.ChosenTaskType !== ChosenTaskType.TAKE_CHALLENGE ||
           !member.CardType

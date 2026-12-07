@@ -73,6 +73,9 @@ export interface Ability {
 
 const CARD_TYPES = [CardType.RED, CardType.BLUE, CardType.WHITE];
 
+/** Cards drawn without a challenge: the card and gift are simply handed over. */
+export const CARDS_WITHOUT_CHALLENGE = new Set<CardType>([CardType.WHITE]);
+
 const CARD_ABILITIES: Record<CardType, ActionType[]> = {
   [CardType.RED]: [ActionType.REVEAL_SELF, ActionType.FORCE_OPEN, ActionType.SWAP],
   [CardType.BLUE]: [ActionType.SPY_OPEN, ActionType.SPY_SWAP],
@@ -89,25 +92,22 @@ const SWAPS = new Set([ActionType.SWAP, ActionType.SPY_SWAP]);
 /** An ability counts as used unless the admin cancelled it. */
 const CONSUMING = { $ne: ActionStatus.CANCELLED };
 
-/** Not ready for the power phase: no gift yet, or challenge not confirmed. */
+/**
+ * Choosing succeeds in full inside the system: a drawn card comes with its
+ * gift and challenge and counts at once. The admin checks the challenge
+ * outside the system; marking it done (Status DONE) is bookkeeping only.
+ */
+
+/** Not ready for the power phase: has not chosen yet, so has no gift. */
 const NOT_READY_FILTER = {
   IsAdmin: false,
-  $or: [
-    { ResultId: { $exists: false } },
-    { ResultId: null },
-    { ChosenTaskType: ChosenTaskType.TAKE_CHALLENGE, Status: { $ne: MemberStatus.DONE } },
-  ],
+  $or: [{ ResultId: { $exists: false } }, { ResultId: null }],
 };
 
-/** Has a gift that counts: claimed now, or challenge confirmed by the admin. */
-const hasConfirmedGift = (m: MemberDocument) =>
-  !!m.ResultId &&
-  (m.ChosenTaskType === ChosenTaskType.CLAIM_REWARD || m.Status === MemberStatus.DONE);
+const hasConfirmedGift = (m: MemberDocument) => !!m.ResultId;
 
 const isCardGranted = (m: MemberDocument) =>
-  !!m.CardType &&
-  m.ChosenTaskType === ChosenTaskType.TAKE_CHALLENGE &&
-  m.Status === MemberStatus.DONE;
+  !!m.CardType && m.ChosenTaskType === ChosenTaskType.TAKE_CHALLENGE;
 
 @Injectable()
 export class GameService implements OnModuleInit, OnModuleDestroy {
@@ -249,16 +249,17 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
         available,
         available.map((t) => slots.cards[t].weight),
       );
-      const task = await this.pickTask(cardType);
+      const needsChallenge = !CARDS_WITHOUT_CHALLENGE.has(cardType);
+      const task = needsChallenge ? await this.pickTask(cardType) : null;
 
       member.CardType = cardType;
       member.ChosenTaskType = ChosenTaskType.TAKE_CHALLENGE;
-      member.Status = MemberStatus.TODO;
+      // TODO = has a challenge for the admin to check; WHITE has none.
+      member.Status = needsChallenge ? MemberStatus.TODO : MemberStatus.CHOSEN;
       member.TaskId = task?._id.toString();
       await member.save();
 
-      // Draw the gift now so the challenge screen can show it; the card and
-      // the gift only count after the admin confirms the challenge.
+      // The gift is drawn with the card; both count at once.
       let result: ResultDocument;
       try {
         result = await this.resultsService.randomResultWithLock(
@@ -274,6 +275,10 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
             Status: MemberStatus.PENDING,
           },
         );
+        // And the challenge, unless someone else already holds it.
+        if (task && !(await this.memberModel.exists({ TaskId: task._id.toString() }))) {
+          await this.taskModel.updateOne({ _id: task._id }, { Status: TaskStatus.OPEN });
+        }
         throw err;
       }
 
@@ -302,14 +307,27 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
     return items[items.length - 1];
   }
 
-  /** Random OPEN task of the type; reuses one when the pool is used up. */
+  /**
+   * Random OPEN task of the card's colour. When every task of that colour is
+   * taken, reuse one of the least-used ones so repeats are spread evenly.
+   * Runs inside the "game:select" lock.
+   */
   private async pickTask(cardType: CardType): Promise<TaskDocument | null> {
     const type = cardType as unknown as TaskType;
     let pool = await this.taskModel
       .find({ TaskType: type, Status: TaskStatus.OPEN })
       .exec();
     if (pool.length === 0) {
-      pool = await this.taskModel.find({ TaskType: type }).exec();
+      const all = await this.taskModel.find({ TaskType: type }).exec();
+      if (all.length === 0) return null;
+      const counts: { _id: string; n: number }[] = await this.memberModel.aggregate([
+        { $match: { TaskId: { $in: all.map((t) => t._id.toString()) } } },
+        { $group: { _id: "$TaskId", n: { $sum: 1 } } },
+      ]);
+      const used = new Map(counts.map((c) => [String(c._id), c.n]));
+      const usage = (t: TaskDocument) => used.get(t._id.toString()) ?? 0;
+      const least = Math.min(...all.map(usage));
+      pool = all.filter((t) => usage(t) === least);
     }
     if (pool.length === 0) return null;
     const task = pool[Math.floor(Math.random() * pool.length)];
@@ -419,7 +437,6 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
           IsAdmin: false,
           CardType: CardType.WHITE,
           ChosenTaskType: ChosenTaskType.TAKE_CHALLENGE,
-          Status: MemberStatus.DONE,
         })
         .exec();
       const ids = whites
@@ -739,6 +756,8 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
       this.actionModel.find({ actorId: memberId }).sort({ createdAt: -1 }).exec(),
     ]);
 
+    const task = member.TaskId ? await this.taskModel.findById(member.TaskId).exec() : null;
+
     const giftIds = [member.ResultId, ...others.map((o) => o.ResultId)].filter(Boolean);
     const gifts = await this.resultModel.find({ _id: { $in: giftIds } }).exec();
     const giftById = new Map(gifts.map((g) => [g._id.toString(), g]));
@@ -765,6 +784,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
       gift: myGift
         ? { id: myGift._id.toString(), ResultNumber: myGift.ResultNumber, Opened: myGift.Opened }
         : null,
+      task: task ? { descriptions: task.descriptions, TaskType: task.TaskType } : null,
       abilities,
       targets: others
         .map((o) => ({
@@ -807,7 +827,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException({
         statusCode: 400,
         code: "NOT_READY",
-        message: `Còn ${notReady.length} người chưa nhận quà / chưa được xác nhận thử thách: ${notReady
+        message: `Còn ${notReady.length} người chưa chọn chương trình (chưa có quà): ${notReady
           .map((m) => m.Name)
           .join(", ")}`,
         notReady: notReady.map((m) => m.Name),

@@ -30,7 +30,17 @@
       "TaskType": "RED",
       "Status": "OPEN"
     },
-     {
+    {
+      "descriptions": "Nếu bạn là gay, bạn sẽ chọn ai trong DIV để yêu?..",
+      "TaskType": "RED",
+      "Status": "OPEN"
+    },
+    {
+      "descriptions": "BTC chỉ định 1 người bất kỳ sau đó bạn nói 3 điểm bạn thấy dễ thương / đáng quý/ thích... ở người đó",
+      "TaskType": "RED",
+      "Status": "OPEN"
+    },
+    {
       "descriptions": "Nếu bạn là gay, bạn sẽ chọn ai trong DIV để yêu?..",
       "TaskType": "RED",
       "Status": "OPEN"
@@ -82,41 +92,14 @@
       "TaskType": "BLUE",
       "Status": "OPEN"
     },
-
-
-    {
-      "descriptions": "Tạo dáng trái tim với người ngồi cạnh",
-      "TaskType": "WHITE",
+     {
+      "descriptions": "Chụp ảnh selfie với 1 đồng nghiệp khác giới, comment vào post Noel kèm lời chúc của mình",
+      "TaskType": "BLUE",
       "Status": "OPEN"
     },
     {
-      "descriptions": "Kể tên 3 điều bạn học được trong năm qua",
-      "TaskType": "WHITE",
-      "Status": "OPEN"
-    },
-    {
-      "descriptions": "Kể tên 3 điều bạn biết ơn trong năm qua",
-      "TaskType": "WHITE",
-      "Status": "OPEN"
-    },
-    {
-      "descriptions": "Nói 1 điều bạn tự hào về bản thân trong năm nay",
-      "TaskType": "WHITE",
-      "Status": "OPEN"
-    },
-    {
-      "descriptions": "Chụp ảnh nhóm 3 người ngẫu nhiên và post ảnh vào comment trên bài sự kiện noel của DIV",
-      "TaskType": "WHITE",
-      "Status": "OPEN"
-    },
-    {
-      "descriptions": "BTC chỉ định 1 người bất kỳ sau đó bạn nói 1 điểm bạn thấy dễ thương / đáng quý/ thích... ở người đó",
-      "TaskType": "WHITE",
-      "Status": "OPEN"
-    },
-    {
-      "descriptions": "Tạo dáng trái tim với người ngồi cạnh và chụp ảnh lại và post ảnh vào comment trên bài sự kiện noel của DIV",
-      "TaskType": "WHITE",
+      "descriptions": "Gửi lời chúc Giáng Sinh đến 1 bạn khác giới trong DIV mà bạn quý mến!!",
+      "TaskType": "BLUE",
       "Status": "OPEN"
     }
   ]
