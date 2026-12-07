@@ -20,7 +20,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "import:members": "ts-node -r tsconfig-paths/register scripts/import-members.ts",
     "import:tasks": "ts-node -r tsconfig-paths/register scripts/import-tasks.ts",
-    "create:results": "ts-node -r tsconfig-paths/register scripts/create-results.ts"
+    "create:results": "ts-node -r tsconfig-paths/register scripts/create-results.ts",
+    "import:surprises": "ts-node -r tsconfig-paths/register scripts/import-surprises.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",

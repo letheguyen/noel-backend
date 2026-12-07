@@ -18,6 +18,10 @@ export class Result {
 
   @Prop()
   OwnerId?: string;
+
+  /** Gift has been opened (RED reveal, RED/BLUE force-open). Moves with the gift on swap. */
+  @Prop({ default: false })
+  Opened: boolean;
 }
 
 export const ResultSchema = SchemaFactory.createForClass(Result);
