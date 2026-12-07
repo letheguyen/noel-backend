@@ -19,21 +19,24 @@ export class AdminController {
   ) {}
 
   /**
-   * Admin confirms the challenge: the card is granted and the gift is handed
-   * out straight away (the player no longer has to press a button for it).
+   * Admin confirms the challenge: the card and the gift drawn with it now count.
    */
   @Post("mark-task-completed")
   @UseGuards(JwtAuthGuard, AdminGuard)
   async markTaskCompleted(@Body() dto: MarkTaskCompletedDto) {
     const member = await this.membersService.markTaskCompleted(dto.memberId);
 
-    let giftAssigned = false;
+    // The gift is normally drawn together with the card; draw it here only if
+    // that did not happen (e.g. members who chose before this change).
+    let giftAssigned = !!member.ResultId;
     let giftError: string | undefined;
-    try {
-      await this.resultsService.randomResultWithLock(dto.memberId, 1);
-      giftAssigned = true;
-    } catch (err: any) {
-      giftError = err?.response?.message || err?.message;
+    if (!giftAssigned) {
+      try {
+        await this.resultsService.randomResultWithLock(dto.memberId, 1);
+        giftAssigned = true;
+      } catch (err: any) {
+        giftError = err?.response?.message || err?.message;
+      }
     }
 
     return {

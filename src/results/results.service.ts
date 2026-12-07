@@ -8,10 +8,7 @@ import { Model } from "mongoose";
 import { Result, ResultDocument, ResultStatus } from "./schemas/result.schema";
 import { RedisService } from "../redis/redis.service";
 import { MembersService } from "../members/members.service";
-import {
-  ChosenTaskType,
-  MemberStatus,
-} from "../members/schemas/member.schema";
+import { ChosenTaskType } from "../members/schemas/member.schema";
 
 @Injectable()
 export class ResultsService {
@@ -60,13 +57,14 @@ export class ResultsService {
       }
 
       if (chosenTaskType === ChosenTaskType.TAKE_CHALLENGE) {
+        // The gift is drawn as soon as the card is drawn (shown on the
+        // challenge screen); it only counts once the admin confirms.
         if (
           member.ChosenTaskType !== ChosenTaskType.TAKE_CHALLENGE ||
-          !member.CardType ||
-          member.Status !== MemberStatus.DONE
+          !member.CardType
         ) {
           throw new BadRequestException(
-            "Bạn cần hoàn thành thử thách và được BTC xác nhận trước khi nhận quà.",
+            "Bạn chưa random thẻ quyền năng. Vui lòng chọn lại.",
           );
         }
       } else if (member.ChosenTaskType !== ChosenTaskType.CLAIM_REWARD) {

@@ -89,6 +89,21 @@ const SWAPS = new Set([ActionType.SWAP, ActionType.SPY_SWAP]);
 /** An ability counts as used unless the admin cancelled it. */
 const CONSUMING = { $ne: ActionStatus.CANCELLED };
 
+/** Not ready for the power phase: no gift yet, or challenge not confirmed. */
+const NOT_READY_FILTER = {
+  IsAdmin: false,
+  $or: [
+    { ResultId: { $exists: false } },
+    { ResultId: null },
+    { ChosenTaskType: ChosenTaskType.TAKE_CHALLENGE, Status: { $ne: MemberStatus.DONE } },
+  ],
+};
+
+/** Has a gift that counts: claimed now, or challenge confirmed by the admin. */
+const hasConfirmedGift = (m: MemberDocument) =>
+  !!m.ResultId &&
+  (m.ChosenTaskType === ChosenTaskType.CLAIM_REWARD || m.Status === MemberStatus.DONE);
+
 const isCardGranted = (m: MemberDocument) =>
   !!m.CardType &&
   m.ChosenTaskType === ChosenTaskType.TAKE_CHALLENGE &&
@@ -242,9 +257,30 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
       member.TaskId = task?._id.toString();
       await member.save();
 
+      // Draw the gift now so the challenge screen can show it; the card and
+      // the gift only count after the admin confirms the challenge.
+      let result: ResultDocument;
+      try {
+        result = await this.resultsService.randomResultWithLock(
+          memberId,
+          ChosenTaskType.TAKE_CHALLENGE,
+        );
+      } catch (err) {
+        // Give the card slot back so the member can choose again.
+        await this.memberModel.updateOne(
+          { _id: memberId, ResultId: { $exists: false } },
+          {
+            $unset: { ChosenTaskType: 1, CardType: 1, TaskId: 1 },
+            Status: MemberStatus.PENDING,
+          },
+        );
+        throw err;
+      }
+
       return {
         option,
         cardType,
+        result: { id: result._id, ResultNumber: result.ResultNumber },
         task: task
           ? {
               id: task._id,
@@ -676,7 +712,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
       slots,
       stats: {
         members: members.length,
-        withGift: members.filter((m) => m.ResultId).length,
+        withGift: members.filter(hasConfirmedGift).length,
         doingChallenge: members.filter((m) => m.Status === MemberStatus.TODO).length,
         cardsGranted: members.filter(isCardGranted).length,
       },
@@ -752,9 +788,7 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
     const pub = await this.getPublicState();
     const [actions, notReady] = await Promise.all([
       this.actionModel.find().sort({ createdAt: -1 }).exec(),
-      this.memberModel
-        .find({ IsAdmin: false, ResultId: { $exists: false } })
-        .exec(),
+      this.memberModel.find(NOT_READY_FILTER).exec(),
     ]);
     return {
       ...pub,
@@ -768,14 +802,12 @@ export class GameService implements OnModuleInit, OnModuleDestroy {
     if (state.phase !== GamePhase.SETUP) {
       throw new BadRequestException("Chỉ bắt đầu được khi đang ở giai đoạn chuẩn bị.");
     }
-    const notReady = await this.memberModel
-      .find({ IsAdmin: false, ResultId: { $exists: false } })
-      .exec();
+    const notReady = await this.memberModel.find(NOT_READY_FILTER).exec();
     if (notReady.length > 0 && !force) {
       throw new BadRequestException({
         statusCode: 400,
         code: "NOT_READY",
-        message: `Còn ${notReady.length} người chưa nhận quà: ${notReady
+        message: `Còn ${notReady.length} người chưa nhận quà / chưa được xác nhận thử thách: ${notReady
           .map((m) => m.Name)
           .join(", ")}`,
         notReady: notReady.map((m) => m.Name),
