@@ -21,7 +21,8 @@
     "import:members": "ts-node -r tsconfig-paths/register scripts/import-members.ts",
     "import:tasks": "ts-node -r tsconfig-paths/register scripts/import-tasks.ts",
     "create:results": "ts-node -r tsconfig-paths/register scripts/create-results.ts",
-    "import:surprises": "ts-node -r tsconfig-paths/register scripts/import-surprises.ts"
+    "import:surprises": "ts-node -r tsconfig-paths/register scripts/import-surprises.ts",
+    "start:public": "bash scripts/start-public.sh"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
