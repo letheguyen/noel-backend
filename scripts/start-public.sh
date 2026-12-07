@@ -55,15 +55,23 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 
-echo "▶ Tunnel (log: logs/tunnel.log)"
-"$CLOUDFLARED" tunnel --no-autoupdate --url "http://127.0.0.1:$PORT" > logs/tunnel.log 2>&1 &
-TUNNEL_PID=$!
-
+# trycloudflare sometimes fails to hand out a quick tunnel
+# ("failed to parse quick Tunnel ID"): try a few times.
 URL=""
-for _ in $(seq 1 30); do
-  URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' logs/tunnel.log | head -1 || true)
+for attempt in 1 2 3 4 5; do
+  echo "▶ Tunnel, attempt $attempt (log: logs/tunnel.log)"
+  "$CLOUDFLARED" tunnel --no-autoupdate --url "http://127.0.0.1:$PORT" > logs/tunnel.log 2>&1 &
+  TUNNEL_PID=$!
+  for _ in $(seq 1 30); do
+    URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' logs/tunnel.log | head -1 || true)
+    [ -n "$URL" ] && break
+    kill -0 "$TUNNEL_PID" 2>/dev/null || break
+    sleep 1
+  done
   [ -n "$URL" ] && break
-  sleep 1
+  kill "$TUNNEL_PID" 2>/dev/null || true
+  TUNNEL_PID=""
+  sleep $((attempt * 3))
 done
 if [ -z "$URL" ]; then
   echo "Tunnel did not start:" >&2

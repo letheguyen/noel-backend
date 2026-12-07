@@ -1,6 +1,9 @@
 # Local database for running the backend on this machine.
 #   docker compose up -d      start
 #   docker compose down       stop (data is kept in the noel-mongo-data volume)
+# Fixed project name: the folder name "backend" is shared with other projects.
+name: noel
+
 services:
   mongo:
     image: mongo:7
@@ -13,3 +16,4 @@ services:
 
 volumes:
   noel-mongo-data:
+    name: noel-mongo-data
