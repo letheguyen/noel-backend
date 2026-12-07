@@ -9,6 +9,8 @@ import { randomUUID } from "crypto";
 
 const RELEASE_SCRIPT =
   "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
+const HIT_SCRIPT =
+  "local n = redis.call('incr', KEYS[1]) if n == 1 then redis.call('pexpire', KEYS[1], ARGV[1]) end return n";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -67,6 +69,19 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     } finally {
       await this.client.eval(RELEASE_SCRIPT, 1, key, token);
     }
+  }
+
+  /**
+   * Count one hit on `key` inside a fixed window and return the new count.
+   * The window starts with the first hit and lasts `windowMs`.
+   */
+  async hit(key: string, windowMs: number): Promise<number> {
+    const count = (await this.client.eval(HIT_SCRIPT, 1, key, windowMs)) as number;
+    return count;
+  }
+
+  async count(key: string): Promise<number> {
+    return parseInt((await this.client.get(key)) || "0", 10);
   }
 
   async set(key: string, value: string, ttl?: number): Promise<void> {

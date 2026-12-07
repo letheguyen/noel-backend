@@ -18,6 +18,7 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { AdminGuard } from "../auth/admin.guard";
 import { SystemStatusGuard } from "../system/system-status.guard";
 import { GameService, SelectOption } from "./game.service";
+import { ParseObjectIdPipe } from "../security/parse-object-id.pipe";
 import { ActionSource, ActionType } from "./schemas/game-action.schema";
 
 class SelectDto {
@@ -125,7 +126,7 @@ export class GameController {
 
   @Post("admin/actions/:id/cancel")
   @UseGuards(JwtAuthGuard, AdminGuard)
-  cancelAction(@Param("id") id: string) {
+  cancelAction(@Param("id", ParseObjectIdPipe) id: string) {
     return this.gameService.cancelAction(id);
   }
 
@@ -137,13 +138,13 @@ export class GameController {
 
   @Post("admin/surprise/:id/complete")
   @UseGuards(JwtAuthGuard, AdminGuard)
-  completeSurprise(@Param("id") id: string) {
+  completeSurprise(@Param("id", ParseObjectIdPipe) id: string) {
     return this.gameService.completeSurprise(id);
   }
 
   @Post("admin/surprise/:id/skip")
   @UseGuards(JwtAuthGuard, AdminGuard)
-  skipSurprise(@Param("id") id: string) {
+  skipSurprise(@Param("id", ParseObjectIdPipe) id: string) {
     return this.gameService.skipSurprise(id);
   }
 }

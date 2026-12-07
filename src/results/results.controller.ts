@@ -6,7 +6,10 @@ import {
   UseGuards,
   Param,
   Request,
+  ForbiddenException,
+  NotFoundException,
 } from "@nestjs/common";
+import { ParseObjectIdPipe } from "../security/parse-object-id.pipe";
 import { ResultsService } from "./results.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { SystemStatusGuard } from "../system/system-status.guard";
@@ -29,10 +32,15 @@ export class ResultsController {
 
   @Get(":id")
   @UseGuards(JwtAuthGuard, SystemStatusGuard)
-  async getResultDetails(@Param("id") id: string) {
+  async getResultDetails(@Param("id", ParseObjectIdPipe) id: string, @Request() req) {
     const result = await this.resultsService.findById(id);
     if (!result) {
-      throw new Error("Result not found");
+      throw new NotFoundException("Result not found");
+    }
+    // A player may only look at their own gift.
+    if (result.OwnerId !== req.user.memberId) {
+      const me = await this.membersService.findById(req.user.memberId);
+      if (!me?.IsAdmin) throw new ForbiddenException("Không có quyền xem quà này.");
     }
     return {
       id: result._id,

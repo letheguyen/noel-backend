@@ -1,0 +1,15 @@
+# Local database for running the backend on this machine.
+#   docker compose up -d      start
+#   docker compose down       stop (data is kept in the noel-mongo-data volume)
+services:
+  mongo:
+    image: mongo:7
+    container_name: noel-mongo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - noel-mongo-data:/data/db
+
+volumes:
+  noel-mongo-data:

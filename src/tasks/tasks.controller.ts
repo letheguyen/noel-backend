@@ -1,4 +1,5 @@
-import { Controller, Get, UseGuards, Param } from "@nestjs/common";
+import { Controller, Get, UseGuards, Param, NotFoundException } from "@nestjs/common";
+import { ParseObjectIdPipe } from "../security/parse-object-id.pipe";
 import { TasksService } from "./tasks.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { AdminGuard } from "../auth/admin.guard";
@@ -9,7 +10,7 @@ export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
   @Get()
-  @UseGuards(SystemStatusGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   async getOpenTasks() {
     const tasks = await this.tasksService.getOpenTasks();
     return tasks.map((task) => ({
@@ -33,11 +34,11 @@ export class TasksController {
   }
 
   @Get(":id")
-  @UseGuards(SystemStatusGuard)
-  async getTaskDetails(@Param("id") id: string) {
+  @UseGuards(JwtAuthGuard, SystemStatusGuard)
+  async getTaskDetails(@Param("id", ParseObjectIdPipe) id: string) {
     const task = await this.tasksService.findById(id);
     if (!task) {
-      throw new Error("Task not found");
+      throw new NotFoundException("Task not found");
     }
     return {
       id: task._id,

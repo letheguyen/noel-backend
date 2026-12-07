@@ -9,12 +9,11 @@ import {
 import { MembersService } from "./members.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { AdminGuard } from "../auth/admin.guard";
-import { IsString, IsNotEmpty, IsEnum, IsBoolean } from "class-validator";
+import { IsString, IsNotEmpty, IsEnum, IsBoolean, IsMongoId } from "class-validator";
 import { MemberStatus } from "./schemas/member.schema";
 
 class UpdateMemberStatusDto {
-  @IsString()
-  @IsNotEmpty()
+  @IsMongoId()
   memberId: string;
 
   @IsEnum(MemberStatus)
@@ -22,8 +21,7 @@ class UpdateMemberStatusDto {
 }
 
 class UpdateCardStatusDto {
-  @IsString()
-  @IsNotEmpty()
+  @IsMongoId()
   memberId: string;
 
   @IsBoolean()

@@ -3,11 +3,10 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { AdminGuard } from "../auth/admin.guard";
 import { MembersService } from "../members/members.service";
 import { ResultsService } from "../results/results.service";
-import { IsString, IsNotEmpty } from "class-validator";
+import { IsMongoId } from "class-validator";
 
 class MarkTaskCompletedDto {
-  @IsString()
-  @IsNotEmpty()
+  @IsMongoId()
   memberId: string;
 }
 

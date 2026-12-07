@@ -35,3 +35,6 @@ coverage/
 
 # Misc
 *.pem
+
+# Local run logs
+logs/

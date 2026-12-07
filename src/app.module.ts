@@ -11,6 +11,7 @@ import { RedisModule } from "./redis/redis.module";
 import { AdminModule } from "./admin/admin.module";
 import { SystemModule } from "./system/system.module";
 import { GameModule } from "./game/game.module";
+import { SecurityModule } from "./security/security.module";
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { GameModule } from "./game/game.module";
     AdminModule,
     SystemModule,
     GameModule,
+    SecurityModule,
   ],
   controllers: [AppController],
   providers: [AppService],
