@@ -39,6 +39,7 @@ export class ResultsController {
       ResultNumber: result.ResultNumber,
       Status: result.Status,
       OwnerId: result.OwnerId,
+      Opened: result.Opened,
     };
   }
 
@@ -46,13 +47,11 @@ export class ResultsController {
   @UseGuards(JwtAuthGuard, SystemStatusGuard)
   async randomResult(@Body() dto: RandomResultDto, @Request() req) {
     const memberId = req.user.memberId;
+    // Also stores the result on the member, inside the same lock.
     const result = await this.resultsService.randomResultWithLock(
       memberId,
       dto.ChosenTaskType,
     );
-
-    // Update member with result ID
-    await this.membersService.assignResult(memberId, result._id.toString());
 
     return {
       id: result._id,

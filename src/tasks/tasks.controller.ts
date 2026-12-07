@@ -1,32 +1,12 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  UseGuards,
-  Param,
-  Request,
-} from "@nestjs/common";
+import { Controller, Get, UseGuards, Param } from "@nestjs/common";
 import { TasksService } from "./tasks.service";
-import { TaskType } from "./schemas/task.schema";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { AdminGuard } from "../auth/admin.guard";
 import { SystemStatusGuard } from "../system/system-status.guard";
-import { MembersService } from "../members/members.service";
-import { CardType } from "../members/schemas/member.schema";
-import { IsEnum } from "class-validator";
-
-class RandomTaskDto {
-  @IsEnum(CardType)
-  CardType: CardType;
-}
 
 @Controller("tasks")
 export class TasksController {
-  constructor(
-    private readonly tasksService: TasksService,
-    private readonly membersService: MembersService,
-  ) {}
+  constructor(private readonly tasksService: TasksService) {}
 
   @Get()
   @UseGuards(SystemStatusGuard)
@@ -67,26 +47,6 @@ export class TasksController {
     };
   }
 
-  @Post("random")
-  @UseGuards(JwtAuthGuard, SystemStatusGuard)
-  async randomTask(@Body() dto: RandomTaskDto, @Request() req) {
-    const memberId = req.user.memberId;
-    const task = await this.tasksService.randomTaskWithLock(
-      dto.CardType as unknown as TaskType,
-    );
-
-    // Assign task to member
-    await this.membersService.assignTask(
-      memberId,
-      task._id.toString(),
-      dto.CardType,
-    );
-
-    return {
-      id: task._id,
-      descriptions: task.descriptions,
-      TaskType: task.TaskType,
-      Status: task.Status,
-    };
-  }
+  // POST /tasks/random was removed in 2026: a card is now drawn at random,
+  // with slot limits, by POST /game/select.
 }

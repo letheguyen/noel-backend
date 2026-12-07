@@ -10,6 +10,7 @@ import { AuthModule } from "./auth/auth.module";
 import { RedisModule } from "./redis/redis.module";
 import { AdminModule } from "./admin/admin.module";
 import { SystemModule } from "./system/system.module";
+import { GameModule } from "./game/game.module";
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { SystemModule } from "./system/system.module";
     RedisModule,
     AdminModule,
     SystemModule,
+    GameModule,
   ],
   controllers: [AppController],
   providers: [AppService],

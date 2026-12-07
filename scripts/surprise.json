@@ -1,0 +1,23 @@
+{
+  "_comment": "NOEL SURPRISE EVENT: 3 thử thách + đặc quyền. privilegeType: SWAP (đổi quà với 1 người bất kỳ) | FORCE_OPEN (yêu cầu 1 người mở quà) | BLOCK (từ chối 1 cuộc tấn công).",
+  "surprises": [
+    {
+      "order": 1,
+      "description": "Chụp ảnh cùng 1 đồng nghiệp khác giới do BTC chỉ định và đăng vào post Noel kèm lời chúc.",
+      "privilegeType": "SWAP",
+      "privilegeLabel": "Quyền đổi quà với 1 người bất kỳ một lần."
+    },
+    {
+      "order": 2,
+      "description": "Hát 1 đoạn bài hát Giáng Sinh trước toàn DIV (ít nhất 30 giây).",
+      "privilegeType": "FORCE_OPEN",
+      "privilegeLabel": "Quyền yêu cầu 1 người bất kỳ mở quà một lần."
+    },
+    {
+      "order": 3,
+      "description": "Nhảy 1 điệu nhảy Noel 15 giây cùng 1 người do BTC chỉ định.",
+      "privilegeType": "BLOCK",
+      "privilegeLabel": "Quyền từ chối 1 cuộc tấn công (cho bản thân hoặc người khác) một lần."
+    }
+  ]
+}

@@ -8,7 +8,10 @@ import { Model } from "mongoose";
 import { Result, ResultDocument, ResultStatus } from "./schemas/result.schema";
 import { RedisService } from "../redis/redis.service";
 import { MembersService } from "../members/members.service";
-import { MemberStatus } from "../members/schemas/member.schema";
+import {
+  ChosenTaskType,
+  MemberStatus,
+} from "../members/schemas/member.schema";
 
 @Injectable()
 export class ResultsService {
@@ -36,67 +39,61 @@ export class ResultsService {
     return results[randomIndex];
   }
 
-  async assignResult(
-    resultId: string,
-    ownerId: string,
-  ): Promise<ResultDocument> {
-    const result = await this.findById(resultId);
-    if (!result) {
-      throw new NotFoundException("Result not found");
-    }
-
-    if (result.Status !== ResultStatus.OPEN) {
-      throw new Error("Result is not available");
-    }
-
-    result.Status = ResultStatus.HOLD;
-    result.OwnerId = ownerId;
-    return result.save();
-  }
-
+  /**
+   * Give the member a random gift. Every check runs inside the lock so a double
+   * click cannot hand out two gifts.
+   *  - chosenTaskType 1 (challenge): card challenge confirmed by admin (Status DONE).
+   *  - chosenTaskType 2 (claim now): member took a "Nhận quà ngay" slot via /game/select.
+   */
   async randomResultWithLock(
     memberId: string,
     chosenTaskType: number,
   ): Promise<ResultDocument> {
-    // Check if member already has a result - prevent spinning again
-    const member = await this.membersService.findById(memberId);
-    if (!member) {
-      throw new NotFoundException("Member not found");
-    }
+    return this.redisService.withLock("result:random", async () => {
+      const member = await this.membersService.findById(memberId);
+      if (!member) {
+        throw new NotFoundException("Member not found");
+      }
 
-    if (member.ResultId) {
-      throw new BadRequestException(
-        "Bạn đã quay thưởng rồi. Không thể quay lại.",
-      );
-    }
+      if (member.ResultId) {
+        throw new BadRequestException("Bạn đã nhận quà rồi. Không thể quay lại.");
+      }
 
-    // Validate member status if chosenTaskType is 1 (take challenge)
-    if (chosenTaskType === 1) {
-      if (member.Status !== MemberStatus.DONE) {
+      if (chosenTaskType === ChosenTaskType.TAKE_CHALLENGE) {
+        if (
+          member.ChosenTaskType !== ChosenTaskType.TAKE_CHALLENGE ||
+          !member.CardType ||
+          member.Status !== MemberStatus.DONE
+        ) {
+          throw new BadRequestException(
+            "Bạn cần hoàn thành thử thách và được BTC xác nhận trước khi nhận quà.",
+          );
+        }
+      } else if (member.ChosenTaskType !== ChosenTaskType.CLAIM_REWARD) {
         throw new BadRequestException(
-          "Member must complete task first (Status must be DONE)",
+          'Bạn chưa giữ được vé "Nhận quà ngay". Vui lòng chọn lại.',
         );
       }
-    }
 
-    const lockKey = "result:random";
-
-    // Try to acquire lock
-    const lockAcquired = await this.redisService.acquireLock(lockKey, 5000);
-    if (!lockAcquired) {
-      throw new Error("Could not acquire lock. Please try again.");
-    }
-
-    try {
-      const result = await this.getRandomResult();
-      if (!result) {
-        throw new NotFoundException("No available results");
+      const picked = await this.getRandomResult();
+      if (!picked) {
+        throw new NotFoundException("Đã hết quà. Vui lòng liên hệ BTC.");
       }
 
-      await this.assignResult(result._id.toString(), memberId);
+      const result = await this.resultModel
+        .findOneAndUpdate(
+          { _id: picked._id, Status: ResultStatus.OPEN },
+          { Status: ResultStatus.HOLD, OwnerId: memberId },
+          { new: true },
+        )
+        .exec();
+      if (!result) {
+        throw new BadRequestException("Quà vừa được người khác nhận, vui lòng thử lại.");
+      }
+
+      member.ResultId = result._id.toString();
+      await member.save();
       return result;
-    } finally {
-      await this.redisService.releaseLock(lockKey);
-    }
+    });
   }
 }

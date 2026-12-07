@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
@@ -88,6 +89,11 @@ export class MembersService {
     const member = await this.findById(memberId);
     if (!member) {
       throw new NotFoundException("Member not found");
+    }
+    if (member.Status !== MemberStatus.TODO) {
+      throw new BadRequestException(
+        "Chỉ xác nhận được thành viên đang làm thử thách (TODO).",
+      );
     }
 
     member.Status = MemberStatus.DONE;
